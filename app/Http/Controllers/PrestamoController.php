@@ -9,7 +9,7 @@ use App\Models\Libro;
 use App\Models\EstadoLibro;
 use App\Models\Usuario;
 use Carbon\Carbon;
-//solo se hace un update pero no se guarda en la base de datos
+
 class PrestamoController extends Controller
 {
     public function index()
@@ -25,6 +25,23 @@ class PrestamoController extends Controller
 
         return response()->json(['estatus' => 1, 'data' => $data]);
     }
+
+        public function misPrestamos(Request $request)
+    {
+        $data = Prestamo::with([
+            'usuario:idUsr,nombreUsr,apellidoP,correoUsr,fotoUsr',
+            'libro:isbn,titulo,fotoUsr'
+        ])
+        ->where('idUsuario', $request->user()->idUsr)
+        ->get();
+
+        foreach ($data as $p) {
+            $p->multa = $this->calcularMulta($p);
+        }
+
+        return response()->json(['estatus' => 1, 'data' => $data]);
+    }
+
 public function show($id)
 {
     $p = Prestamo::with(['usuario', 'libro'])->find($id);
@@ -33,7 +50,7 @@ public function show($id)
         return response()->json(['estatus' => 0, 'mensaje' => 'Préstamo no encontrado']);
     }
 
-    $multa = $this->calcularMulta($p); // ✅ esto la calcula con fecha actual
+    $multa = $this->calcularMulta($p); 
 
     return response()->json([
         'estatus' => 1,
@@ -44,38 +61,12 @@ public function show($id)
             'fechaPrestamo'  => $p->fechaPrestamo,
             'fechaEntrega'   => $p->fechaEntrega,
             'devuelto'       => $p->devuelto,
-            'multa'          => $multa // ✅ devuelve la multa real, aunque no esté guardada
+            'multa'          => $multa,
         ]
     ]);
 }
 
 
-
-
- public function show1($id)
-{
-    $p = Prestamo::with(['usuario', 'libro'])->find($id);
-    if (!$p) {
-        return response()->json(['estatus' => 0, 'mensaje' => 'Préstamo no encontrado']);
-    }
-
-    // Forzamos el recálculo de la multa
-    $multa = $this->calcularMulta($p);
-    
-
-    return response()->json([
-        'estatus' => 1,
-        'data' => [
-            'idPrestamo'     => $p->idPrestamo,
-            'usuario'        => $p->usuario,
-            'libro'          => $p->libro,
-            'fechaPrestamo'  => $p->fechaPrestamo,
-            'fechaEntrega'   => $p->fechaEntrega,
-            'devuelto'       => $p->devuelto,
-            'multa'          => $multa
-        ]
-    ]);
-}
 
 
     public function store(Request $request)
@@ -186,7 +177,6 @@ public function pagarMulta($id)
         return response()->json(['estatus' => 0, 'mensaje' => 'No hay multa pendiente.']);
     }
 
-    // ✅ Pagar multa Y marcar como devuelto para evitar recálculo
     $prestamo->multa = 0;
     $prestamo->devuelto = true;
     $prestamo->save();
@@ -229,14 +219,12 @@ public function pagarMulta1($id)
             return response()->json(['estatus' => 0, 'mensaje' => 'El préstamo no tiene multa.']);
         }
 
-        // Asignamos y pagamos
         $prestamo->multa = 0;
         $prestamo->save();
 
         return response()->json(['estatus' => 1, 'mensaje' => 'Multa calculada y pagada correctamente.']);
     }
 
-    // Si ya hay multa positiva guardada, se paga directamente
     $prestamo->multa = 0;
     $prestamo->save();
 
@@ -292,7 +280,7 @@ private function calcularMulta(Prestamo $p)
 
     if (!$p->devuelto) {
         $p->multa = $multa;
-        $p->save(); // ✅ guarda en la base de datos
+        $p->save(); 
     }
 
     return $multa;
@@ -310,7 +298,6 @@ private function calcularMulta1(Prestamo $p)
     $diasRetraso = $fechaEntrega->diffInDays($fechaDevolucion, false);
     $multa = max(0, $diasRetraso * 10);
 
-    // Guardar solo si no está devuelto
     if (!$p->devuelto) {
         $p->multa = $multa;
         $p->save();
@@ -336,16 +323,12 @@ private function calcularMulta1(Prestamo $p)
 
     public function metrics()
     {
-        // 1. Total de usuarios registrados
         $totalUsuarios = Usuario::count();
 
-        // 2. Total de libros disponibles (suma de stock)
         $totalLibrosDisponibles = Libro::sum('cantidad');
 
-        // 3. Préstamos activos (no devueltos)
         $totalLibrosPrestados = Prestamo::where('devuelto', 0)->count();
 
-        // 4. Deudas (préstamos con multa > 0)
         $totalDeudas = Prestamo::where('multa', '>', 0)->count();
 
         return response()->json([

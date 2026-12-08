@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\Gate;
 
 class AuthController extends Controller
 {
@@ -93,15 +94,13 @@ class AuthController extends Controller
         ]);
 
         $bibliotecario = $request->user();
-        if (!$bibliotecario || (int)($bibliotecario->idTipoUsr ?? 0) !== 1) {
-            return response()->json(['message' => 'No autorizado'], 403);
-        }
+        Gate::authorize('es-bibliotecario');
 
         $usuario = Usuario::findOrFail($id);
 
         // Cambiar contraseña (mutador la hashea)
         $usuario->contrasena = $request->nueva_contrasena;
-
+        
        
         $usuario->save();
 

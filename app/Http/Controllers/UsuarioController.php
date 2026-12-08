@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Log;
 use App\Models\Usuario;
+use Illuminate\Support\Facades\Gate;
 
 class UsuarioController extends Controller
 {
@@ -18,6 +19,10 @@ class UsuarioController extends Controller
 
     public function store(Request $request)
     {
+        if (!Gate::forUser($request->user('sanctum'))->allows('es-bibliotecario')) {
+             $request->merge(['idTipoUsr' => 2, 'idEstadoUsr' => 1]);
+        }
+
         $validator = Validator::make($request->all(), [
             'nombreUsr'   => 'required|string',
             'apellidoP'   => 'required|string',
@@ -52,18 +57,30 @@ class UsuarioController extends Controller
         return response()->json(['estatus' => 1, 'mensaje' => 'Usuario creado', 'data' => $usuario]);
     }
 
-    public function show($id)
+   public function show($id)
     {
-        $usuario = Usuario::find($id);
-        return $usuario
-            ? response()->json(['estatus' => 1, 'data' => $usuario])
-            : response()->json(['estatus' => 0, 'mensaje' => 'Usuario no encontrado']);
+
+    $usuario = Usuario::find($id);
+
+    if (!$usuario) {
+        return response()->json(['estatus' => 0, 'mensaje' => 'Usuario no encontrado']);
+    }
+
+    Gate::authorize('view', $usuario);
+    return response()->json(['estatus' => 1, 'data' => $usuario]);
     }
 
     public function update(Request $request, $id)
     {
-        Log::info("UPDATE /usuarios/{$id} - INPUT:", $request->all());
+        $usuario = Usuario::findOrFail($id);
+        Gate::authorize('update', $usuario);
 
+        if (!Gate::forUser($request->user())->allows('es-bibliotecario')) {
+        $request->merge([
+        'idTipoUsr'   => $usuario->idTipoUsr,
+        'idEstadoUsr' => $usuario->idEstadoUsr,
+    ]);
+}
         $validator = Validator::make($request->all(), [
             'nombreUsr'   => 'required|string',
             'apellidoP'   => 'required|string',
@@ -86,7 +103,6 @@ class UsuarioController extends Controller
             ]);
         }
     
-        $usuario = Usuario::findOrFail($id);
         $datos = $request->except(['contrasena']);
 
         // Asignar contraseña si viene
