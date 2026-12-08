@@ -284,8 +284,8 @@ private function calcularMulta(Prestamo $p)
         ? Carbon::parse($p->updated_at)
         : now();
 
-    $diasRetraso = $fechaEntrega->diffInDays($fechaDevolucion, false);
-    $multa = max(0, $diasRetraso * 10);
+$diasRetraso = (int) floor($fechaEntrega->diffInDays($fechaDevolucion, false));    
+$multa = max(0, $diasRetraso * 10);
 
     if (!$p->devuelto) {
         $p->multa = $multa;
