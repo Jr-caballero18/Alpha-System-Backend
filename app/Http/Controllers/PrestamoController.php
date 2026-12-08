@@ -9,6 +9,7 @@ use App\Models\Libro;
 use App\Models\EstadoLibro;
 use App\Models\Usuario;
 use Carbon\Carbon;
+use App\Models\Reserva;
 
 class PrestamoController extends Controller
 {
@@ -113,6 +114,12 @@ public function show($id)
 
         $libro->decrement('cantidad');
 
+        // Si el usuario tenía reserva de este libro, se completa
+        Reserva::where('idUsr', $request->idUsuario)
+            ->where('isbn', $request->idLibro)
+            ->whereIn('estado', ['pendiente', 'disponible'])
+            ->update(['estado' => 'completada']);
+
         $nuevoEstado = $libro->cantidad > 0
             ? $idDisponible
             : EstadoLibro::where('estadoLibro', 'Prestado')->value('idEstadoU');
@@ -188,6 +195,8 @@ public function pagarMulta($id)
         'mensaje' => 'Multa pagada y préstamo cerrado correctamente.',
         'data' => $prestamo
     ]);
+
+
 }
 
 
@@ -318,6 +327,16 @@ private function calcularMulta1(Prestamo $p)
             if ($idDisp) {
                 $libro->update(['idEstadoLibro' => $idDisp]);
             }
+        }
+
+         // Avisar a la reserva pendiente más antigua de este libro
+        $reserva = Reserva::where('isbn', $idLibro)
+            ->where('estado', 'pendiente')
+            ->orderBy('created_at')
+            ->first();
+
+        if ($reserva) {
+            $reserva->update(['estado' => 'disponible', 'fechaNotificacion' => now()]);
         }
     } 
 

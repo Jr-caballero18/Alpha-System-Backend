@@ -13,7 +13,8 @@ use App\Http\Controllers\{
     EstadoLibroController,
     GeneroController,
     LibroController,
-    PrestamoController
+    PrestamoController,
+    ReservaController
 };
 use App\Http\Controllers\GeminiController;
 use App\Http\Controllers\api\SinopsisController;
@@ -106,6 +107,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/prestamos',          [PrestamoController::class, 'destroy']);
         Route::get('/prestamos/{id}',        [PrestamoController::class, 'show']);
         Route::put('/prestamo/{id}/pagar-multa', [PrestamoController::class, 'pagarMulta']);
+        Route::get('/reservas', [ReservaController::class, 'index']);
 
         // Catalogos auxiliares (escritura)
         Route::post('/paises',          [PaisController::class, 'store']);
@@ -163,6 +165,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Prestamos del usuario autenticado (metodo nuevo en PrestamoController)
     Route::get('/mis-prestamos', [PrestamoController::class, 'misPrestamos']);
+    Route::middleware('role:1,2')->group(function () {
+    Route::post('/reservas', [ReservaController::class, 'store']);
+    Route::get('/mis-reservas', [ReservaController::class, 'misReservas']);
+    Route::put('/reservas/{id}/cancelar', [ReservaController::class, 'cancelar'])->whereNumber('id');
+});
 
     // IA: cada llamada consume cuota, por eso exigen sesión
     Route::post('/gemini-sinopsis',  [GeminiController::class, 'generarSinopsis']);
