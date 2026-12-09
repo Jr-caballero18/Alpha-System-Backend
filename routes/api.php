@@ -16,6 +16,7 @@ use App\Http\Controllers\{
     PrestamoController,
     ReservaController,
     DashboardController,
+    BitacoraController,
 };
 use App\Http\Controllers\GeminiController;
 use App\Http\Controllers\api\SinopsisController;
@@ -103,6 +104,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Prestamos y multas. /prestamos/metrics antes de /prestamos/{id}
         Route::get('/prestamos/metrics',     [UsuarioController::class, 'metrics']);
         Route::get('/dashboard', [DashboardController::class, 'index']);
+        Route::get('/bitacora', [BitacoraController::class, 'index']);
         Route::get('/prestamos',             [PrestamoController::class, 'index']);
         Route::post('/prestamos',            [PrestamoController::class, 'store']);
         Route::put('/prestamos',             [PrestamoController::class, 'update']);

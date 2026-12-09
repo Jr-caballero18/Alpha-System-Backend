@@ -11,10 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('bitacoras', function (Blueprint $table) {
-            $table->id();
-            $table->timestamps();
-        });
+       Schema::create('bitacora', function (Blueprint $table) {
+    $table->id('idBitacora');
+    $table->unsignedBigInteger('idUsr')->nullable()->index(); // quién
+    $table->string('accion', 20);        // CREAR, EDITAR, ELIMINAR, RESTAURAR, DEVOLVER, COBRAR_MULTA
+    $table->string('modelo', 30);        // Libro, Usuario, Prestamo
+    $table->string('registro_id', 50);   // id afectado (texto porque el ISBN es texto)
+    $table->json('valores_anteriores')->nullable();
+    $table->json('valores_nuevos')->nullable();
+    $table->string('ip', 45)->nullable();
+    $table->timestamps();
+});
     }
 
     /**
@@ -22,6 +29,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('bitacoras');
-    }
+Schema::dropIfExists('bitacora');
+Schema::dropIfExists('bitacoras');  
+  }
 };
